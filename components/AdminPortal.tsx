@@ -1032,7 +1032,7 @@ export default function AdminPortal({
                   </button>
                 )}
 
-                {currentRole === "admin" && (
+                {currentRole !== "estudiante" && (
                   <button
                     onClick={() => {
                       setActiveTab("historial");
@@ -1274,7 +1274,7 @@ export default function AdminPortal({
               </button>
             )}
 
-            {currentRole === "admin" && (
+            {currentRole !== "estudiante" && (
               <button
                 onClick={() => setActiveTab("historial")}
                 className={`w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${activeTab === "historial"
@@ -1445,7 +1445,7 @@ export default function AdminPortal({
               )}
             </button>
 
-            {currentRole === "admin" && (
+            {currentRole !== "estudiante" && (
               <>
                 <button
                   onClick={handleExportPDF}
@@ -1921,23 +1921,53 @@ export default function AdminPortal({
                   </h3>
                   <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                     {activeViaje
-                      ? `${activeViaje.ruta} &bull; ${activePasajeros.length} de ${activeViaje.totalAsientos} asientos ocupados`
+                      ? `${activeViaje.ruta} • ${activePasajeros.length} de ${activeViaje.totalAsientos} asientos ocupados`
                       : "Sin viaje activo en este momento."}
                   </p>
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Filtrar por código o nombre..."
-                    className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs focus:outline-none transition-colors ${isLight
-                      ? "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-slate-500"
-                      : "bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:border-slate-500"
-                      }`}
-                    value={searchPasajeros}
-                    onChange={(e) => setSearchPasajeros(e.target.value)}
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-56">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Filtrar por código o nombre..."
+                      className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs focus:outline-none transition-colors ${isLight
+                        ? "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-slate-500"
+                        : "bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:border-slate-500"
+                        }`}
+                      value={searchPasajeros}
+                      onChange={(e) => setSearchPasajeros(e.target.value)}
+                    />
+                  </div>
+                  {activeViaje && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleExportPDF}
+                        className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors flex items-center gap-1.5 ${isLight
+                          ? "bg-white hover:bg-slate-50 border-slate-300 text-slate-700"
+                          : "bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200"
+                          }`}
+                        title="Generar reporte PDF de alumnos a bordo"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-rose-500" />
+                        <span>PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors flex items-center gap-1.5 ${isLight
+                          ? "bg-white hover:bg-slate-50 border-slate-300 text-slate-700"
+                          : "bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200"
+                          }`}
+                        title="Generar reporte Excel de alumnos a bordo"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Excel</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -2523,16 +2553,18 @@ export default function AdminPortal({
                                 >
                                   <Eye className="w-3 h-3 text-slate-400" /> Ver
                                 </button>
-                                <button
-                                  onClick={() => handleDeleteTrip(v.id)}
-                                  className={`p-1 rounded transition-colors ${isLight
-                                    ? "bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-600"
-                                    : "bg-slate-900 hover:bg-slate-800 text-slate-500 hover:text-rose-400"
-                                    }`}
-                                  title="Eliminar"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                {currentRole === "admin" && (
+                                  <button
+                                    onClick={() => handleDeleteTrip(v.id)}
+                                    className={`p-1 rounded transition-colors ${isLight
+                                      ? "bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-600"
+                                      : "bg-slate-900 hover:bg-slate-800 text-slate-500 hover:text-rose-400"
+                                      }`}
+                                    title="Eliminar"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -2738,7 +2770,7 @@ export default function AdminPortal({
                     Conductor / Chofer
                   </h4>
                   <p className={`text-[11px] ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                    Control de recorrido y lista de pasajeros.
+                    Control de recorrido, lista de pasajeros y reportes PDF/Excel.
                   </p>
                 </div>
               </div>
@@ -3062,7 +3094,7 @@ export default function AdminPortal({
           </button>
         )}
 
-        {currentRole === "admin" && (
+        {currentRole !== "estudiante" && (
           <button
             onClick={() => setActiveTab("historial")}
             className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-medium transition-all ${activeTab === "historial"
