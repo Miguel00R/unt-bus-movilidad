@@ -17,7 +17,7 @@ import {
   RefreshCw
 } from "lucide-react";
 import { Role } from "@/lib/types";
-import { AuthUser, authenticate, registerAccount, resetPassword } from "@/lib/auth";
+import { AuthUser, registerAccount, resetPassword } from "@/lib/auth";
 import { UNT_CAREERS } from "@/lib/mock-data";
 
 interface LoginPageProps {
@@ -102,26 +102,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       } else {
         setErrorMsg(
           data.error ||
-            "Esta cuenta no está registrada en el sistema. Debe registrarse primero para poder ingresar."
+          "Esta cuenta no está registrada en el sistema. Debe registrarse primero para poder ingresar."
         );
       }
     } catch {
       setIsLoading(false);
-      // Solo permitir contingencia offline para el Administrador oficial
-      if (
-        cleanId === "miguelquesquenrodas@gmail.com" ||
-        cleanId.startsWith("miguelquesquen") ||
-        cleanId === "admin"
-      ) {
-        const result = authenticate(cleanId, password);
-        if (result.success && result.user) {
-          onLoginSuccess(result.user);
-          return;
-        }
-      }
-
       setErrorMsg(
-        "Esta cuenta no está registrada o no se pudo verificar con la base de datos de la UNT. Si es un alumno nuevo, haga clic abajo en 'Registrarse o Crear Cuenta'."
+        "No se pudo conectar con el servidor de autenticación. Verifique su conexión a internet e intente nuevamente."
       );
     }
   };
@@ -313,12 +300,6 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       return;
     }
 
-    if (recGeneratedCode && cleanVerification !== recGeneratedCode) {
-      setErrorMsg("El código de verificación ingresado no es correcto. Verifíquelo e intente de nuevo.");
-      setIsLoading(false);
-      return;
-    }
-
     if (cleanNewPass.length < 6) {
       setErrorMsg("La nueva contraseña debe tener al menos 6 caracteres.");
       setIsLoading(false);
@@ -338,6 +319,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         body: JSON.stringify({
           identifier: recEmail.trim().toLowerCase(),
           studentCode: recCode.trim(),
+          verificationCode: cleanVerification,
           newPassword: cleanNewPass,
         }),
       });

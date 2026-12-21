@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   } catch (error: unknown) {
     console.error("Error retrieving boardings:", error);
     return NextResponse.json(
-      { error: "Failed to fetch boardings from database", details: String(error) },
+      { error: "Failed to fetch boardings from database" },
       { status: 500 }
     );
   }
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   } catch (error: unknown) {
     console.error("Error creating boarding record:", error);
     return NextResponse.json(
-      { error: "Failed to save boarding in database", details: String(error) },
+      { error: "Failed to save boarding in database" },
       { status: 500 }
     );
   }

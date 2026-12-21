@@ -20,11 +20,13 @@ cloudflared.exe
 *.log
 tsconfig.tsbuildinfo
 
-# local env files (do not commit secrets to public repos)
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# local env files (never commit secrets or credentials)
+.env
+.env.*
+!.env.example
+
+# generated reports
+*.docx
 
 # vercel
 .vercel

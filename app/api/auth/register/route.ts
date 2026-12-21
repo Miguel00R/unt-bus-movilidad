@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { hashPassword } from "@/lib/password";
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,7 +77,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Guardar en la base de datos central (Soporta miles de estudiantes)
+    // Guardar en la base de datos central con contraseña cifrada (scrypt)
+    const hashedPassword = hashPassword(cleanPassword);
     const newUser = await prisma.user.create({
       data: {
         name: cleanName,
@@ -85,7 +87,7 @@ export async function POST(req: NextRequest) {
         career: cleanCareer,
         phone: cleanPhone || "999111222",
         email: cleanEmail,
-        password: cleanPassword,
+        password: hashedPassword,
         role: "STUDENT",
       },
     });

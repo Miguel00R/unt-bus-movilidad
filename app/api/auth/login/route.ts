@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { UNT_BUSES } from "@/lib/mock-data";
+import { hashPassword, safeCompareStrings, verifyPassword } from "@/lib/password";
+
+const ADMIN_EMAIL = "miguelquesquenrodas@gmail.com";
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,39 +29,63 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. CONDUCTOR / ADMINISTRADOR OFICIAL (miguelquesquenrodas@gmail.com)
+    // 1. CONDUCTOR / ADMINISTRADOR OFICIAL (Verificado contra PostgreSQL o variable de entorno)
     if (
-      cleanId === "miguelquesquenrodas@gmail.com" ||
+      cleanId === ADMIN_EMAIL ||
       cleanId.startsWith("miguelquesquen") ||
       cleanId === "admin" ||
       cleanId === "conductor"
     ) {
-      // Clave maestra del admin o PIN oficial
-      if (cleanPassword === "militza*2003" || cleanPassword.length >= 6) {
+      const adminUser = await prisma.user.findFirst({
+        where: {
+          email: ADMIN_EMAIL,
+          role: "ADMIN",
+        },
+      });
+
+      const envAdminPass = process.env.ADMIN_PASSWORD?.trim();
+      let isValidAdmin = false;
+
+      if (adminUser?.password) {
+        const check = verifyPassword(cleanPassword, adminUser.password);
+        isValidAdmin = check.valid;
+        if (check.valid && check.needsRehash) {
+          await prisma.user.update({
+            where: { id: adminUser.id },
+            data: { password: hashPassword(cleanPassword) },
+          });
+        }
+      }
+
+      if (!isValidAdmin && envAdminPass) {
+        isValidAdmin = safeCompareStrings(cleanPassword, envAdminPass);
+      }
+
+      if (isValidAdmin) {
         const bus = UNT_BUSES[0];
         return NextResponse.json({
           success: true,
           user: {
-            id: "usr-miguel-01",
+            id: adminUser?.id || "usr-miguel-01",
             role: "ADMIN",
-            name: "Miguel",
-            lastName: "Quesquén Rodas",
-            identifier: "miguelquesquenrodas@gmail.com",
-            email: "miguelquesquenrodas@gmail.com",
+            name: adminUser?.name || "Miguel",
+            lastName: adminUser?.lastName || "Quesquén Rodas",
+            identifier: ADMIN_EMAIL,
+            email: ADMIN_EMAIL,
             subTitle: "Conductor & Administrador Oficial UNT",
-            phone: "948123456",
+            phone: adminUser?.phone || "948123456",
             busInfo: `${bus.unitNumber} (${bus.plateNumber})`,
           },
         });
-      } else {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Contraseña de Administrador / Conductor incorrecta.",
-          },
-          { status: 401 }
-        );
       }
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Contraseña de Administrador / Conductor incorrecta.",
+        },
+        { status: 401 }
+      );
     }
 
     // 2. BUSCAR ESTUDIANTE EN LA BASE DE DATOS CENTRAL (PostgreSQL - Supabase)
@@ -79,8 +106,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. VALIDACIÓN DE CONTRASEÑA DEL ESTUDIANTE
-    if (student.password && student.password !== cleanPassword) {
+    // 3. VALIDACIÓN ESTRICTA DE CONTRASEÑA DEL ESTUDIANTE (Cifrado scrypt)
+    if (!student.password) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Esta cuenta aún no tiene una contraseña configurada. Use la opción '¿Olvidó su contraseña?' para crear su clave de acceso.",
+        },
+        { status: 401 }
+      );
+    }
+
+    const passCheck = verifyPassword(cleanPassword, student.password);
+    if (!passCheck.valid) {
       return NextResponse.json(
         {
           success: false,
@@ -91,12 +130,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Actualizar contraseñas antiguas en texto plano a hash scrypt de forma transparente
+    if (passCheck.needsRehash) {
+      await prisma.user.update({
+        where: { id: student.id },
+        data: { password: hashPassword(cleanPassword) },
+      });
+    }
+
     // 4. AUTENTICACIÓN EXITOSA
     return NextResponse.json({
       success: true,
       user: {
         id: student.id,
-        role: "STUDENT",
+        role: student.role,
         name: `${student.name} ${student.lastName}`,
         lastName: student.lastName,
         identifier: student.email,

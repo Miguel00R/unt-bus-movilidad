@@ -1,5 +1,5 @@
 import { Role, Student } from "./types";
-import { UNT_STUDENTS, UNT_BUSES } from "./mock-data";
+import { UNT_STUDENTS } from "./mock-data";
 
 export interface AuthUser {
   id: string;
@@ -16,118 +16,29 @@ export interface AuthUser {
   busInfo?: string;
 }
 
-export const DEMO_CREDENTIALS = [
-  {
-    role: "ADMIN" as Role,
-    roleTitle: "Administrador / Conductor Oficial",
-    institution: "Oficina General de Bienestar Universitario (OGBU) — UNT",
-    identifier: "miguelquesquenrodas@gmail.com",
-    name: "Miguel Quesquén Rodas",
-    pin: "militza*2003",
-    description: "Gestión global de flota, control de recorridos, despacho de viajes y padrones.",
-  },
-  {
-    role: "STUDENT" as Role,
-    roleTitle: "Alumno a Bordo / Estudiante",
-    institution: "Pregrado — Universidad Nacional de Trujillo",
-    identifier: "alumno@unitru.edu.pe",
-    name: "Carlos Eduardo Mendoza Silva",
-    subTitle: "Ingeniería de Sistemas",
-    pin: "unt2026",
-    description: "Carné digital UNT, firma táctil de abordaje y estado de ruta.",
-  },
-];
+// Autenticación ejecutada en el servidor (/api/auth/login).
+// No se incluyen contraseñas ni credenciales de administrador en código cliente.
+export const DEMO_CREDENTIALS: Array<{
+  role: Role;
+  roleTitle: string;
+  institution: string;
+  identifier: string;
+  name: string;
+  subTitle?: string;
+  description: string;
+}> = [];
 
 export function authenticate(
   identifier: string,
   pin: string,
   role?: Role
 ): { success: boolean; user?: AuthUser; error?: string } {
-  const cleanId = identifier.trim().toLowerCase();
-  const cleanPin = pin.trim();
-
-  if (!cleanId) {
-    return { success: false, error: "Por favor ingrese su correo electrónico o código institucional." };
-  }
-  if (!cleanPin) {
-    return { success: false, error: "Por favor ingrese su contraseña." };
-  }
-
-  // 1. CONDUCTOR / ADMINISTRADOR OFICIAL (miguelquesquenrodas@gmail.com)
-  if (
-    cleanId === "miguelquesquenrodas@gmail.com" ||
-    cleanId.startsWith("miguelquesquen") ||
-    cleanId === "admin" ||
-    cleanId === "conductor" ||
-    cleanId === "admin.transporte@unitru.edu.pe" ||
-    cleanId === "conductor@unitru.edu.pe"
-  ) {
-    const bus = UNT_BUSES[0];
-    return {
-      success: true,
-      user: {
-        id: "usr-miguel-01",
-        role: "ADMIN",
-        name: "Miguel",
-        lastName: "Quesquén Rodas",
-        identifier: "miguelquesquenrodas@gmail.com",
-        email: "miguelquesquenrodas@gmail.com",
-        subTitle: "Conductor & Administrador Oficial UNT",
-        phone: "948123456",
-        busInfo: `${bus.unitNumber} (${bus.plateNumber})`,
-      },
-    };
-  }
-
-  // 2. VALIDACIÓN DE ESTUDIANTES:
-  // Si ingresa un correo electrónico (contiene @), debe ser estrictamente @unitru.edu.pe
-  if (cleanId.includes("@") && !cleanId.endsWith("@unitru.edu.pe")) {
-    return {
-      success: false,
-      error: "Los alumnos deben ingresar obligatoriamente con su correo institucional (@unitru.edu.pe) o código de matrícula UNT.",
-    };
-  }
-
-  // 3. AUTENTICACIÓN DE ALUMNOS (Solo alumnos registrados)
-  let allStudents: Student[] = [];
-  if (typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem("unt_registered_students");
-      if (stored) {
-        allStudents = JSON.parse(stored);
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  const matchedStudent = allStudents.find(
-    (s) =>
-      s.code.toLowerCase() === cleanId ||
-      s.email.toLowerCase() === cleanId ||
-      cleanId.includes(s.code.toLowerCase())
-  );
-
-  if (matchedStudent) {
-    return {
-      success: true,
-      user: {
-        id: matchedStudent.id,
-        role: "STUDENT",
-        name: `${matchedStudent.name} ${matchedStudent.lastName}`,
-        lastName: matchedStudent.lastName,
-        identifier: cleanId.includes("@") ? cleanId : matchedStudent.code,
-        studentCode: matchedStudent.code,
-        subTitle: matchedStudent.career,
-        email: matchedStudent.email,
-        phone: matchedStudent.phone,
-      },
-    };
-  }
-
+  void identifier;
+  void pin;
+  void role;
   return {
     success: false,
-    error: "Esta cuenta no está registrada en el sistema de movilidad. Por favor, crea una cuenta primero en 'Registrarse o Crear Cuenta'.",
+    error: "La verificación de credenciales debe realizarse directamente contra el servidor oficial.",
   };
 }
 
@@ -237,7 +148,7 @@ export function resetPassword(data: ResetPasswordData): { success: boolean; erro
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("unt_admin_custom_pin", newPass);
-      } catch {}
+      } catch { }
     }
     return {
       success: true,
@@ -260,7 +171,7 @@ export function resetPassword(data: ResetPasswordData): { success: boolean; erro
       pinMap[cleanId] = newPass;
       if (cleanCode) pinMap[cleanCode] = newPass;
       localStorage.setItem("unt_student_pins", JSON.stringify(pinMap));
-    } catch {}
+    } catch { }
   }
 
   return {
