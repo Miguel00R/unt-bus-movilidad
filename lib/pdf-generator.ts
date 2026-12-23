@@ -150,21 +150,6 @@ export function generateBoardingManifestPDF(trip: Trip) {
     margin: { left: 14, right: 14 },
   });
 
-  // Signatures Footer
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const finalY = (doc as any).lastAutoTable?.finalY || 200;
-  const footerY = Math.min(finalY + 22, 275);
-
-  doc.setDrawColor(148, 163, 184);
-  doc.line(25, footerY, 85, footerY);
-  doc.setFontSize(8);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(71, 85, 105);
-  doc.text("Firma del Conductor / Responsable", 55, footerY + 5, { align: "center" });
-
-  doc.line(pageWidth - 85, footerY, pageWidth - 25, footerY);
-  doc.text("Sello Bienestar Universitario UNT", pageWidth - 55, footerY + 5, { align: "center" });
-
   // Page numbering
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {

@@ -171,21 +171,6 @@ export function exportarPDFViaje(viaje: UniViaje, pasajeros: UniPasajero[]) {
     },
   });
 
-  // Footer con Firmas
-  const lastTable = (doc as unknown as { lastAutoTable?: { finalY: number } })
-    .lastAutoTable;
-  const finalY = (lastTable ? lastTable.finalY : 150) + 25;
-  if (finalY < 260) {
-    doc.setDrawColor(150, 150, 150);
-    doc.line(25, finalY, 85, finalY);
-    doc.line(125, finalY, 185, finalY);
-
-    doc.setFontSize(8);
-    doc.setTextColor(100, 100, 100);
-    doc.text("Firma del Conductor / Chofer", 32, finalY + 5);
-    doc.text("Control / Seguridad UNT", 137, finalY + 5);
-  }
-
   const cleanRuta = viaje.ruta.replace(/\s+/g, "_");
   doc.save(`Reporte_Transporte_${cleanRuta}_${viaje.fecha}.pdf`);
 }
